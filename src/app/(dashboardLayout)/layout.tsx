@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { UserMenu } from '@/components/user-menu'
@@ -10,12 +10,15 @@ import Link from 'next/link'
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isPending } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
 
   useEffect(() => {
     if (!isPending && user === null) {
-      router.replace('/login')
+      const search = typeof window !== 'undefined' ? window.location.search : ''
+      const intended = `${pathname}${search}`
+      router.replace(`/login?redirect=${encodeURIComponent(intended)}`)
     }
-  }, [user, isPending, router])
+  }, [user, isPending, router, pathname])
 
   if (isPending || !user) {
     return (

@@ -17,6 +17,8 @@ type User = {
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [updatingId, setUpdatingId] = useState<string | null>(null)
 
   // Pagination & Sorting State
   const [currentPage, setCurrentPage] = useState(1)
@@ -26,21 +28,43 @@ export default function AdminUsersPage() {
   useEffect(() => {
     apiFetch<{ data: User[] }>('/api/admin/users')
       .then((r) => setUsers(r.data ?? []))
-      .catch(() => {})
+      .catch((err: any) => setError(err?.message ?? 'Failed to load users'))
       .finally(() => setLoading(false))
   }, [])
 
   async function toggleBan(id: string, currentStatus: string | undefined) {
-    const newStatus = currentStatus === 'BANNED' ? 'ACTIVE' : 'BANNED'
+    const isCurrentlyBlocked = currentStatus === 'BANNED' || currentStatus === 'BLOCKED'
+    const newStatus = isCurrentlyBlocked ? 'ACTIVE' : 'BLOCKED'
+    setUpdatingId(id)
     try {
-      await apiFetch(`/api/admin/users/${id}`, {
+      const res = await apiFetch<{ data: User }>(`/api/admin/users/${id}`, {
         method: 'PATCH',
         body: JSON.stringify({ status: newStatus }),
       })
-      setUsers((prev) => prev.map((u) => u.id === id ? { ...u, status: newStatus } : u))
-      toast.success(`User ${newStatus === 'BANNED' ? 'banned' : 'unbanned'}`)
+      const updatedStatus = res.data?.status ?? newStatus
+      setUsers((prev) => prev.map((u) => u.id === id ? { ...u, status: updatedStatus } : u))
+      toast.success(`User ${newStatus === 'BLOCKED' ? 'blocked' : 'unblocked'}`)
     } catch (err: any) {
       toast.error(err.message ?? 'Action failed')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  async function changeRole(id: string, newRole: string) {
+    setUpdatingId(id)
+    try {
+      const res = await apiFetch<{ data: User }>(`/api/admin/users/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role: newRole }),
+      })
+      const updatedRole = res.data?.role ?? newRole
+      setUsers((prev) => prev.map((u) => u.id === id ? { ...u, role: updatedRole } : u))
+      toast.success(`Role updated to ${updatedRole}`)
+    } catch (err: any) {
+      toast.error(err.message ?? 'Failed to update role')
+    } finally {
+      setUpdatingId(null)
     }
   }
 
@@ -78,6 +102,8 @@ export default function AdminUsersPage() {
         <CardContent>
           {loading ? (
             <p className='text-sm text-muted-foreground'>Loading…</p>
+          ) : error ? (
+            <p className='text-sm text-rose-400'>{error}</p>
           ) : (
             <div className='space-y-4'>
               <div className='overflow-x-auto rounded-lg border border-white/5'>
@@ -110,31 +136,40 @@ export default function AdminUsersPage() {
                           <td className='px-4 py-3 font-medium'>{u.name}</td>
                           <td className='px-4 py-3 text-muted-foreground'>{u.email}</td>
                           <td className='px-4 py-3'>
-                            <span className='text-[10px] font-semibold tracking-wider rounded-full bg-slate-800 text-slate-300 px-2 py-0.5 border border-white/10'>
-                              {u.role}
-                            </span>
+                            <select
+                              aria-label={`Change role for ${u.name}`}
+                              value={u.role}
+                              disabled={updatingId === u.id}
+                              onChange={(e) => changeRole(u.id, e.target.value)}
+                              className='h-8 rounded-md border border-white/10 bg-slate-800 px-2 text-xs font-semibold tracking-wider text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50'
+                            >
+                              <option value='STUDENT'>STUDENT</option>
+                              <option value='TUTOR'>TUTOR</option>
+                              <option value='ADMIN'>ADMIN</option>
+                            </select>
                           </td>
                           <td className='px-4 py-3'>
                             <span className={`text-[10px] font-semibold tracking-wider rounded-full px-2 py-0.5 border ${
-                              u.status === 'BANNED' 
+                              u.status === 'BANNED' || u.status === 'BLOCKED'
                                 ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' 
                                 : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                             }`}>
-                              {u.status ?? 'ACTIVE'}
+                              {u.status === 'BANNED' ? 'BLOCKED' : (u.status ?? 'ACTIVE')}
                             </span>
                           </td>
                           <td className='px-4 py-3'>
                             <Button
                               size='sm'
                               variant='ghost'
+                              disabled={updatingId === u.id}
                               className={
-                                u.status === 'BANNED' 
+                                u.status === 'BANNED' || u.status === 'BLOCKED'
                                   ? 'h-8 text-xs bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' 
                                   : 'h-8 text-xs bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'
                               }
                               onClick={() => toggleBan(u.id, u.status)}
                             >
-                              {u.status === 'BANNED' ? 'Unban' : 'Ban'}
+                              {u.status === 'BANNED' || u.status === 'BLOCKED' ? 'Unblock' : 'Block'}
                             </Button>
                           </td>
                         </tr>

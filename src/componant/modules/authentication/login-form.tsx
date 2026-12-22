@@ -62,6 +62,14 @@ export function LoginForm({ ...props }: React.ComponentProps<typeof Card>) {
         toast.error(error.message || 'Something went wrong, please try again.', { id: toastId })
       } else if (data) {
         toast.success('Logged in successfully!', { id: toastId })
+        const redirectParam =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('redirect')
+            : null
+        if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+          window.location.href = redirectParam
+          return
+        }
         const roleRedirect: Record<string, string> = {
           STUDENT: '/dashboard',
           TUTOR:   '/tutor/dashboard',
@@ -72,6 +80,22 @@ export function LoginForm({ ...props }: React.ComponentProps<typeof Card>) {
       }
     }
   })
+
+  async function handleGoogleLogin() {
+    const redirectParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('redirect') ?? undefined
+        : undefined
+    const toastId = toast.loading('Redirecting to Google...')
+    try {
+      const res = await signIn.google(redirectParam)
+      if ((res as any)?.error) {
+        toast.error((res as any).error.message || 'Google login failed', { id: toastId })
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Google login failed', { id: toastId })
+    }
+  }
 
   /** Auto-fill the form with demo credentials and submit. */
   async function handleDemoLogin(type: 'user' | 'admin') {
@@ -145,6 +169,22 @@ export function LoginForm({ ...props }: React.ComponentProps<typeof Card>) {
         {/* Primary login */}
         <Button form='login-form' type='submit' className='w-full'>
           Login
+        </Button>
+
+        {/* Google OAuth */}
+        <Button
+          type='button'
+          variant='outline'
+          onClick={handleGoogleLogin}
+          className='w-full flex items-center justify-center gap-2'
+        >
+          <svg className='h-4 w-4' viewBox='0 0 24 24' aria-hidden='true'>
+            <path
+              fill='currentColor'
+              d='M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z'
+            />
+          </svg>
+          Continue with Google
         </Button>
 
         {/* Demo quick-access */}

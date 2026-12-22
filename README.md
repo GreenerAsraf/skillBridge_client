@@ -1,289 +1,81 @@
-# NexaMentor 🎓
-**"Connect with Expert Tutors, Learn Anything"**
+# SkillBridge (NexaMentor) — Client
+
+**SkillBridge (NexaMentor)** is a full-stack tutor booking and mentorship platform built with **Next.js**, **TypeScript**, and **Tailwind CSS**. Students can discover expert tutors with server-side search, filtering, sorting, and pagination, book available time slots without double-booking, pay online via SSLCommerz (sandbox), and leave reviews. Tutors manage their profiles, availability, and teaching sessions, while Admins oversee users, roles, tutor approvals, bookings, and platform revenue.
 
 ---
 
-## Project Overview
+## Live Links & Repositories
 
-NexaMentor is a full-stack web application that connects learners with expert tutors. Students can browse tutor profiles, view availability, and book sessions instantly. Tutors can manage their profiles, set availability, and track their teaching sessions. Admins oversee the platform and manage users.
+- **Live Client (Vercel):** https://skill-bridge-client-pi.vercel.app
+- **Live Server (Railway):** https://skillbridgebackend-production-19ba.up.railway.app
+- **Client GitHub:** https://github.com/GreenerAsraf/skillBridge_client
+- **Server GitHub:** https://github.com/GreenerAsraf/skillBridge_backend
+
+---
+
+## Problem Statement
+
+Learners often struggle to find verified tutors with transparent hourly pricing, real-time availability, and secure online booking, while independent tutors lack a structured system to manage schedules, sessions, and payments. SkillBridge solves this by connecting **Students**, **Tutors**, and **Admins** in a single role-based platform with automated slot conflict prevention and server-verified online payments.
 
 ---
 
 ## Roles & Permissions
 
-| Role | Description | Key Permissions |
-|------|-------------|-----------------|
-| **Student** | Learners who book tutoring sessions | Browse tutors, book sessions, leave reviews, manage profile |
-| **Tutor** | Experts who offer tutoring services | Create profile, set availability, view bookings, manage subjects |
-| **Admin** | Platform moderators | Manage all users, view analytics, moderate content |
+| Role | Dashboard | Key Permissions |
+|---|---|---|
+| **Student** | `/dashboard` | Browse/filter tutors, book time slots, pay via SSLCommerz, view booking & payment history, cancel bookings, leave reviews, manage profile & avatar |
+| **Tutor** | `/tutor/dashboard` | Create/update tutor profile, set weekly availability slots, view assigned sessions, mark sessions `COMPLETED`, view earnings & ratings |
+| **Admin** | `/admin` | View platform analytics, view all users, **change user roles**, **block/unblock users**, approve tutors, manage categories, and view all bookings & payments |
 
-> 💡 **Note**: Users select their role during registration.Admin accounts should be seeded in the database.
+---
+
+## Key Features
+
+- **Authentication & Authorization:** Email/password registration & login (JWT), **Google OAuth** (`better-auth`), role-checking middleware (`authMiddleware`), and private route protection with automatic redirect back to the intended page after login (`?redirect=...`).
+- **Server-Side Search, Filter, Sort & Pagination:** Browse tutors by keyword, category, price range, minimum rating, sort order (`price-asc`, `price-desc`, `rating-desc`), and page.
+- **Booking & Payment Flow:** Browse -> Tutor Details -> Select Date & Time -> Server-side double-booking check -> Redirect to **SSLCommerz Sandbox** -> Server-verified transaction (`prisma.$transaction`) -> `CONFIRMED` booking + payment record.
+- **Dashboards & Visualizations:** Real database stats and charts (`recharts`) tailored to each role, plus loading, empty, and error states across pages.
+- **Validation:** Client-side validation (`zod` + `@tanstack/react-form`) and server-side validation (`zod` middleware).
 
 ---
 
 ## Tech Stack
 
-🛠️ **See [README.md](./README.md#-tech-stack) for complete technology specifications.**
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Lucide Icons, Recharts, TanStack Form, Zod, Sonner
+- **Backend:** Node.js, Express 5, TypeScript, Prisma ORM, PostgreSQL (Neon), JWT (`jsonwebtoken`), `better-auth`, SSLCommerz (`sslcommerz-lts`), Cloudinary + Multer, Helmet, Express Rate Limit
 
 ---
 
-## Features
+## Test & Admin Login Details
 
-### Public Features
-- Browse and search tutors by subject, rating, and price
-- Filter tutors by category
-- View detailed tutor profiles with reviews
-- Landing page with featured tutors
-
-### Student Features
-- Register and login as student
-- Book tutoring sessions
-- View upcoming and past bookings
-- Leave reviews after sessions
-- Manage profile
-
-### Tutor Features
-- Register and login as tutor
-- Create and update tutor profile
-- Set availability slots
-- View teaching sessions
-- See ratings and reviews
-
-### Admin Features
-- View all users (students and tutors)
-- Manage user status (ban/unban)
-- View all bookings
-- Manage categories
+| Role | Email | Password |
+|---|---|---|
+| **Admin** | `admin@example.com` | `password123` |
+| **Tutor** | `teacher1@gmail.com` | `Asraf123` |
+| **Student** | Register via `/register` or `/signup` | *(any 8+ char password)* |
 
 ---
 
-## Pages & Routes
+## Token Storage & Why
 
-> ⚠️ **Note**: These routes are examples. You may add, edit, or remove routes based on your implementation needs.
-
-### Public Routes
-| Route | Page | Description |
-|-------|------|-------------|
-| `/` | Home | Hero, search, featured tutors |
-| `/tutors` | Browse Tutors | List with filters |
-| `/tutors/:id` | Tutor Profile | Details, reviews, book |
-| `/login` | Login | Login form |
-| `/register` | Register | Registration form |
-
-### Student Routes (Private)
-| Route | Page | Description |
-|-------|------|-------------|
-| `/dashboard` | Dashboard | Overview, bookings |
-| `/dashboard/bookings` | My Bookings | Booking history |
-| `/dashboard/profile` | Profile | Edit info |
-
-### Tutor Routes (Private)
-| Route | Page | Description |
-|-------|------|-------------|
-| `/tutor/dashboard` | Dashboard | Sessions, stats |
-| `/tutor/availability` | Availability | Set time slots |
-| `/tutor/profile` | Profile | Edit tutor info |
-
-### Admin Routes (Private)
-| Route | Page | Description |
-|-------|------|-------------|
-| `/admin` | Dashboard | Statistics |
-| `/admin/users` | Users | Manage users |
-| `/admin/bookings` | Bookings | All bookings |
-| `/admin/categories` | Categories | Manage categories |
+- **Where tokens are stored:**
+  - **Email/Password JWT:** Stored in browser `localStorage` under `skillbridge_token` and sent via `Authorization: Bearer <token>` headers on API requests (`lib/api.ts` and `lib/auth-client.ts`).
+  - **Google OAuth Session:** Managed by `better-auth` using an `httpOnly`, `Secure`, `SameSite=None` (in production) session cookie, sent with `credentials: 'include'`.
+- **Why this approach:** The frontend (Vercel) and backend (Railway) are hosted on separate domains (`cross-origin`). Using `Authorization: Bearer` headers avoids third-party cookie blocking in strict browsers for standard email/password login, while `httpOnly` cookies handle OAuth redirects securely. On the server, `authMiddleware` always verifies the user's latest `role` and `status` in PostgreSQL so blocked users are rejected immediately.
 
 ---
 
-## Database Tables
+## Key Design Decision & Why
 
-Design your own schema for the following tables:
-
-- **Users** - Store user information and authentication details
-- **TutorProfiles** - Tutor-specific information (linked to Users)
-- **Categories** - Subject categories for tutoring
-- **Bookings** - Session bookings between students and tutors
-- **Reviews** - Student reviews for tutors
-
-> 💡 *Think about what fields each table needs based on the features above.*
+**Transactional Booking & Server-Side Payment Verification:**
+When a student books a session, `createBooking` first enforces a server-side time-slot overlap check (`PENDING` and `CONFIRMED` bookings) to prevent double-booking, then creates the booking in `PENDING` status and initiates an SSLCommerz session. The booking only transitions to `CONFIRMED` (and the payment to `SUCCESS`) inside an atomic `prisma.$transaction` on the server callback/IPN handler. This guarantees that unverified or failed client redirects can never confirm a booking or corrupt payment records.
 
 ---
 
-## API Endpoints
+## Local Setup
 
-> ⚠️ **Note**: These endpoints are examples. You may add, edit, or remove endpoints based on your implementation needs.
-
-### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login user |
-| GET | `/api/auth/me` | Get current user |
-
-### Tutors (Public)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/tutors` | Get all tutors with filters |
-| GET | `/api/tutors/:id` | Get tutor details |
-| GET | `/api/categories` | Get all categories |
-
-### Bookings
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/bookings` | Create new booking |
-| GET | `/api/bookings` | Get user's bookings |
-| GET | `/api/bookings/:id` | Get booking details |
-
-### Tutor Management
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| PUT | `/api/tutor/profile` | Update tutor profile |
-| PUT | `/api/tutor/availability` | Update availability |
-
-### Reviews
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/reviews` | Create review |
-
-### Admin
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/admin/users` | Get all users |
-| PATCH | `/api/admin/users/:id` | Update user status |
-
----
-BETTER_AUTH_SECRET="${{secret()}}"
-BETTER_AUTH_URL="https://skillbridge-backend-xm86.onrender.com"
-DATABASE_URL="postgresql://neondb_owner:npg_8lvTN9cEnyYR@ep-damp-sea-aijtvoij-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-FRONTEND_URL="https://skill-bridge-client-pi.vercel.app"
-## Flow Diagrams
-
-### 👨‍🎓 Student Journey
-
+```bash
+npm install
+# Configure .env.local with NEXT_PUBLIC_BACKEND_URL=http://localhost:5000
+npm run dev
 ```
-                              ┌──────────────┐
-                              │   Register   │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │Browse Tutors │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │ View Profile │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │ Book Session │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │    Attend    │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │ Leave Review │
-                              └──────────────┘
-```
-
-### 👨‍🏫 Tutor Journey
-
-```
-                              ┌──────────────┐
-                              │   Register   │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │Create Profile│
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │    Set       │
-                              │ Availability │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │View Sessions │
-                              └──────────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │Mark Complete │
-                              └──────────────┘
-```
-
-### 📊 Booking Status
-
-```
-                              ┌──────────────┐
-                              │  CONFIRMED   │
-                              │   (instant)  │
-                              └──────────────┘
-                               /            \
-                              /              \
-                       (tutor)          (student)
-                        marks            cancels
-                            /                \
-                           ▼                  ▼
-                   ┌──────────────┐   ┌──────────────┐
-                   │  COMPLETED   │   │  CANCELLED   │
-                   └──────────────┘   └──────────────┘
-```
-
----
-
-## Submission
-
-📋 **See [README.md](./README.md) for submission guidelines, timeline, and marks.**
-# NexaMentor_client
-
-
-## Installation & Setup
-
-To run this project locally, follow these steps:
-1. Clone the repository.
-2. Run `npm install` to install dependencies.
-3. Configure your environment variables in `.env.local`.
-4. Run `npm run dev` to start the local development server.
-
-
-## Project Directory Structure
-
-- `src/app`: Page components and routing structure.
-- `components`: Reusable UI components and modules.
-- `lib`: API clients and helper utilities.
-- `public`: Static assets (images, icons, etc.).
-
-
-## Client Routing
-
-- `/`: Public Home page.
-- `/tutors`: Searchable lists of tutors.
-- `/tutors/:id`: Detailed tutor profiles.
-- `/dashboard`: Student panel.
-- `/tutor/dashboard`: Tutor panel.
-- `/admin`: Administration panel.
- 
-
-
- Frontend Repo: https://github.com/GreenerAsraf/NexaMentor_client
-
-Backend Repo: https://github.com/GreenerAsraf/NexaMentor_backend
-
-Frontend Live: https://skill-bridge-client-pi.vercel.app
-
-Backend Live: https://skillbridge-backend-xm86.onrender.com
-
-Demo Video: https://www.loom.com/share/881015c6bfc24272a1451721fd03b7e8
-
-Admin Email: admin@example.com
-
-Admin Password: password123
-

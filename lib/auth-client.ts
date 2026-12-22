@@ -151,14 +151,30 @@ export const signIn = {
 
     return { data: null, error: result.error };
   },
+  google: async (redirectPath?: string) => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const safeRedirect =
+      redirectPath && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
+        ? redirectPath
+        : "/dashboard";
+    return betterAuthClient.signIn.social({
+      provider: "google",
+      callbackURL: `${origin}${safeRedirect}`,
+    });
+  },
 };
 
 // ── Sign Out ────────────────────────────────────────────────────────────
 export async function signOut() {
   removeToken();
+  try {
+    await betterAuthClient.signOut();
+  } catch {
+    // ignore if no better-auth cookie session exists
+  }
 }
 
-// ── useSession hook (replaces better-auth's useSession) ─────────────────
+// ── useSession hook (supports both JWT and better-auth cookie sessions) ─
 interface SessionUser {
   id: string;
   name: string;
@@ -174,15 +190,10 @@ export function useSession() {
 
   const fetchMe = useCallback(async () => {
     const token = getToken();
-    if (!token) {
-      setUser(null);
-      setIsPending(false);
-      return;
-    }
 
     try {
       const res = await fetch(`${API_BASE}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         credentials: "include",
       });
 
@@ -194,7 +205,7 @@ export function useSession() {
         } catch {
           // ignore parse errors
         }
-        removeToken()
+        if (token) removeToken()
         setUser(null)
         if (typeof window !== 'undefined' && /blocked|banned/i.test(message)) {
           window.sessionStorage.setItem('skillbridge_auth_error', message)
