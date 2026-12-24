@@ -8,6 +8,9 @@ const API_BASE =
 
 export const betterAuthClient = createAuthClient({
   baseURL: API_BASE + "/api/auth",
+  fetchOptions: {
+    credentials: "include",
+  },
 });
 
 // ── Token helpers ───────────────────────────────────────────────────────
