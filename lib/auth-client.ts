@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createAuthClient } from "better-auth/react";
 // ── Backend base URL ────────────────────────────────────────────────────
 const RAW_BACKEND_URL = (
-  process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
+  process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/^["']|["']$/g, "") ||
   "https://skillbridge-backend-13s4.onrender.com"
 ).replace(/\/+$/, "");
 
