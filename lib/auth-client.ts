@@ -3,11 +3,21 @@
 import { useState, useEffect, useCallback } from "react";
 import { createAuthClient } from "better-auth/react";
 // ── Backend base URL ────────────────────────────────────────────────────
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "") ?? "";
+const RAW_BACKEND_URL = (
+  process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
+  "https://skillbridge-backend-13s4.onrender.com"
+).replace(/\/+$/, "");
+
+const API_BASE = /^https?:\/\//i.test(RAW_BACKEND_URL)
+  ? RAW_BACKEND_URL
+  : `https://${RAW_BACKEND_URL}`;
+
+const AUTH_BASE_URL = API_BASE.endsWith("/api")
+  ? `${API_BASE}/auth`
+  : `${API_BASE}/api/auth`;
 
 export const betterAuthClient = createAuthClient({
-  baseURL: API_BASE + "/api/auth",
+  baseURL: AUTH_BASE_URL,
   fetchOptions: {
     credentials: "include",
   },

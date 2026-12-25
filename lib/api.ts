@@ -4,7 +4,14 @@
  */
 import { getToken } from './auth-client'
 
-const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? ''
+const RAW_BACKEND_URL = (
+  process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
+  'https://skillbridge-backend-13s4.onrender.com'
+).replace(/\/+$/, '')
+
+const API_BASE = /^https?:\/\//i.test(RAW_BACKEND_URL)
+  ? RAW_BACKEND_URL
+  : `https://${RAW_BACKEND_URL}`
 
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
