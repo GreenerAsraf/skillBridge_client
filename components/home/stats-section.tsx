@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import { API_BASE } from '@/lib/api'
 import { Star, Users, BookOpen } from 'lucide-react'
 
 type Stats = {
@@ -67,8 +68,7 @@ export default function StatsSection() {
   const ref = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    const apiBase = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? ''
-    fetch(`${apiBase}/api/stats`)
+    fetch(`${API_BASE}/api/stats`)
       .then((r) => r.json())
       .then((json) => setStats(json?.data ?? null))
       .catch(() => {})

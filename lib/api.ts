@@ -9,7 +9,7 @@ const RAW_BACKEND_URL = (
   'https://skillbridge-backend-13s4.onrender.com'
 ).replace(/\/+$/, '')
 
-const API_BASE = /^https?:\/\//i.test(RAW_BACKEND_URL)
+export const API_BASE = /^https?:\/\//i.test(RAW_BACKEND_URL)
   ? RAW_BACKEND_URL
   : `https://${RAW_BACKEND_URL}`
 

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Star, CheckCircle, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { API_BASE } from '@/lib/api'
 
 type Tutor = {
   id: string
@@ -15,7 +16,7 @@ type Tutor = {
 }
 
 async function fetchFeaturedTutors(): Promise<Tutor[]> {
-  const apiBase = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? ''
+  const apiBase = API_BASE
   if (!apiBase) return []
 
   try {

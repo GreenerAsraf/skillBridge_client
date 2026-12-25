@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import { API_BASE } from '@/lib/api'
 import { Star, ChevronLeft, ChevronRight, Quote } from 'lucide-react'
 
 type Review = {
@@ -68,9 +69,8 @@ export default function TestimonialsSection() {
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
-    const apiBase = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? ''
     // Fetch top-rated reviews
-    fetch(`${apiBase}/api/reviews?limit=6&sort=rating-desc`)
+    fetch(`${API_BASE}/api/reviews?limit=6&sort=rating-desc`)
       .then((r) => r.json())
       .then((json) => {
         const data = json?.data ?? []

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { API_BASE } from '@/lib/api'
 import Link from 'next/link'
 import { Clock, ArrowRight, Tag } from 'lucide-react'
 
@@ -95,8 +96,7 @@ export default function BlogPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const apiBase = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? ''
-    fetch(`${apiBase}/api/blog`)
+    fetch(`${API_BASE}/api/blog`)
       .then((r) => r.json())
       .then((json) => {
         const data = json?.data ?? []
