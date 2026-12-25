@@ -29,7 +29,7 @@ type TutorsResponse = {
 }
 
 const PAGE_SIZE = 9
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? 'https://skillbridge-backend-xm86.onrender.com'
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, '') ?? 'https://skillbridge-backend-13s4.onrender.com'
 
 async function fetchBackend<T>(path: string): Promise<T> {
   const res = await fetch(`${BACKEND_URL}${path}`, { credentials: 'include' })
